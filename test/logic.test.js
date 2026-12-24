@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spotifyLink } from '../docs/free.js';
+import { spotifyLink, youtubeLink } from '../docs/free.js';
 import { parseCommand, findWake } from '../docs/commands.js';
 import { choose, mergeResults, splitMovement, movementOf } from '../docs/match.js';
 
@@ -109,4 +109,10 @@ test('free plan links', () => {
   assert.equal(l('play AC/DC'), 'https://open.spotify.com/search/ac%2Fdc');
   assert.equal(l('play the album Rumours'), 'https://open.spotify.com/search/rumours/albums');
   assert.equal(l('play my liked songs'), 'https://open.spotify.com/collection/tracks');
+});
+
+test('youtube links', () => {
+  const l = (t) => youtubeLink(parseCommand(t).request);
+  assert.equal(l('play Last Christmas'), 'https://www.youtube.com/results?search_query=last%20christmas');
+  assert.equal(l('play songs by AC/DC'), 'https://www.youtube.com/results?search_query=ac%2Fdc%20songs');
 });

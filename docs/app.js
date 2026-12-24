@@ -1,6 +1,6 @@
 import { parseCommand, findWake } from './commands.js';
 import { canListen, createListener } from './listen.js';
-import { spotifyLink } from './free.js';
+import { spotifyLink, youtubeLink } from './free.js';
 import { choose, mergeResults, searchQueries, norm } from './match.js';
 import { api, search, login, logout, finishLogin, isLoggedIn, getClientId, setClientId, getToken, redirectUri } from './spotify.js';
 
@@ -9,7 +9,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const setting = (key, value) => (value === undefined ? localStorage.getItem(`request-line.${key}`) || '' : localStorage.setItem(`request-line.${key}`, value));
 const name = () => setting('name') || 'Bob';
-const isFree = () => setting('plan') === 'free';
+const isYouTube = () => setting('plan') === 'youtube';
+const isFree = () => setting('plan') === 'free' || isYouTube(); // opens links, can't control playback
 
 let listening = false;
 let player = null;        // Spotify's in-browser player
@@ -214,18 +215,20 @@ function handle(text) {
   return run(() => actions[command.type](command));
 }
 
-// ---------- Free plan ----------
+// ---------- Without Premium ----------
 
-// Nothing here needs a Spotify login. It can only open pages, not control them.
+// Nothing here needs a key or a login. It can only open pages, not control them.
 function handleFree({ type, request }) {
+  const site = isYouTube() ? 'YouTube' : 'Spotify';
   if (type === 'none') { say(example()); return; }
-  if (type !== 'play' && type !== 'queue') { say('Spotify doesn’t let me do that on a free plan. Use the buttons in Spotify.', true); return; }
-  const url = spotifyLink(request);
+  if (type !== 'play' && type !== 'queue') { say(`I can’t do that from here. Use the buttons in ${site}.`, true); return; }
+  const url = isYouTube() ? youtubeLink(request) : spotifyLink(request);
   const what = request.kind === 'liked' ? 'your liked songs' : request.query;
-  const tab = window.open(url, 'request-line-spotify');
-  if (tab) say(`Opened ${what} in Spotify. Press play there.`, false, true);
-  else say('Your browser blocked the Spotify tab. Allow pop-ups for this page, or use the link.', true);
+  const tab = window.open(url, 'request-line-music');
+  if (tab) say(`Opened ${what} in ${site}. ${isYouTube() ? 'Pick a video' : 'Press play'} there.`, false, true);
+  else say(`Your browser blocked the ${site} tab. Allow pop-ups for this page, or use the link.`, true);
   $('open').href = url;
+  $('open').textContent = `Open it in ${site}`;
   $('open').hidden = false;
 }
 

@@ -4,9 +4,10 @@ A music assistant with a name you choose. Say "Bob, play Taylor Swift", or type 
 
 ## Before you start
 
-- **Free or Premium.** You choose when you start, and can change it in Settings.
+- **Spotify Free, Spotify Premium or YouTube.** You choose when you start, and can change it in Settings.
   - **Premium:** it starts songs by itself, and can pause, skip and change the volume. The Spotify account that owns your developer app needs Premium.
-  - **Free:** it opens your request on Spotify's site and you press play there. Spotify doesn't let other apps control playback on free accounts. No developer app or login is needed. Allow pop-ups for the page so the tab can open.
+  - **YouTube:** it opens a YouTube search and you pick a video there. No key or login is needed.
+  - **Spotify Free:** it opens your request on Spotify's site and you press play there. Spotify doesn't let other apps control playback on free accounts. No developer app or login is needed. Allow pop-ups for the page so the tab can open.
 - **Spotify's rules on voice.** The [Spotify Developer Policy](https://developer.spotify.com/policy) (section III) doesn't allow apps that control Spotify by voice, and developers have been told this includes personal projects. Spotify could disable your developer app. Typing requests works the same way without the voice part.
 - **Node.js 18 or newer** ([nodejs.org](https://nodejs.org)). There is nothing else to install.
 
@@ -31,7 +32,7 @@ so no keys are stored in this repository.
 ## Things to say
 
 Start with the name you chose, like "Bob, pause". You can also say just the name, wait for "Yes?", then ask.
-On the Free plan only the "play" requests work.
+On Spotify Free and YouTube, only the "play" requests work.
 
 | Say | What happens |
 | --- | --- |
@@ -64,7 +65,7 @@ Turn listening off when you aren't using it, and tell people nearby that it's on
 - `docs/match.js` picks the best search result
 - `docs/spotify.js` handles login and Spotify requests
 - `docs/listen.js` keeps the microphone open and waits for the name
-- `docs/free.js` makes links for the Free plan
+- `docs/free.js` makes the Spotify Free and YouTube links
 - `docs/app.js` ties the page together
 
 Run the tests with `npm test`.
