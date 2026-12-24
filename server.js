@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 const PORT = Number(process.env.PORT) || 8888;
 const HOST = '127.0.0.1';
 const types = { html: 'text/html', css: 'text/css', js: 'text/javascript', woff2: 'font/woff2' };
-const files = new Set(['index.html', 'style.css', 'app.js', 'commands.js', 'match.js', 'spotify.js', 'anybody.woff2']);
+const files = new Set(['index.html', 'style.css', 'app.js', 'commands.js', 'match.js', 'spotify.js', 'listen.js', 'free.js', 'anybody.woff2']);
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${HOST}:${PORT}`);

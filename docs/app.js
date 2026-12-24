@@ -1,10 +1,17 @@
-import { parseCommand } from './commands.js';
+import { parseCommand, findWake } from './commands.js';
+import { canListen, createListener } from './listen.js';
+import { spotifyLink } from './free.js';
 import { choose, mergeResults, searchQueries, norm } from './match.js';
 import { api, search, login, logout, finishLogin, isLoggedIn, getClientId, setClientId, getToken, redirectUri } from './spotify.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const setting = (key, value) => (value === undefined ? localStorage.getItem(`request-line.${key}`) || '' : localStorage.setItem(`request-line.${key}`, value));
+const name = () => setting('name') || 'Bob';
+const isFree = () => setting('plan') === 'free';
+
+let listening = false;
 let player = null;        // Spotify's in-browser player
 let browserDevice = null; // its device id, once ready
 let chosenDevice = null;  // where to play
@@ -16,9 +23,11 @@ let volume = 60;          // last known volume, 0 to 100
 
 // ---------- What's on screen ----------
 
-function say(text, bad = false) {
+function say(text, bad = false, aloud = bad) {
+  $('open').hidden = true;
   $('reply').textContent = text;
   $('reply').classList.toggle('bad', bad);
+  if (aloud) speak(text);
 }
 
 function fail(e) {
@@ -185,8 +194,8 @@ const actions = {
   async volume({ to, by }) { await setVolume(to ?? volume + by); say(`Volume ${volume}%.`); },
   async shuffle({ on }) { await control('PUT', '/shuffle', { state: on }); say(on ? 'Shuffle is on.' : 'Shuffle is off.'); },
   async repeat({ mode }) { await control('PUT', '/repeat', { state: mode }); say(mode === 'off' ? 'Repeat is off.' : 'Repeating this song.'); },
-  async whatsPlaying() { await refreshNow(); say(now ? `This is ${describe(now)}.` : 'Nothing is playing.'); },
-  async none() { say('Say something like “play Taylor Swift”.'); },
+  async whatsPlaying() { await refreshNow(); say(now ? `This is ${describe(now)}.` : 'Nothing is playing.', false, true); },
+  async none() { say(example()); },
 };
 
 // One command at a time, in the order they were given.
@@ -198,68 +207,97 @@ function run(fn) {
 }
 
 function handle(text) {
+  text = findWake(text, name())?.command || text; // typing the name is fine too
   $('said').textContent = text;
   const command = parseCommand(text);
+  if (isFree()) { handleFree(command); return undefined; }
   return run(() => actions[command.type](command));
+}
+
+// ---------- Free plan ----------
+
+// Nothing here needs a Spotify login. It can only open pages, not control them.
+function handleFree({ type, request }) {
+  if (type === 'none') { say(example()); return; }
+  if (type !== 'play' && type !== 'queue') { say('Spotify doesn’t let me do that on a free plan. Use the buttons in Spotify.', true); return; }
+  const url = spotifyLink(request);
+  const what = request.kind === 'liked' ? 'your liked songs' : request.query;
+  const tab = window.open(url, 'request-line-spotify');
+  if (tab) say(`Opened ${what} in Spotify. Press play there.`, false, true);
+  else say('Your browser blocked the Spotify tab. Allow pop-ups for this page, or use the link.', true);
+  $('open').href = url;
+  $('open').hidden = false;
 }
 
 // ---------- Listening ----------
 
-const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let listener = null;
+const example = () => (listening ? `Say “${name()}, play Taylor Swift”.` : `Press the record, then say “${name()}, play Taylor Swift”.`);
 
-function listen() {
-  if (listener) { listener.stop(); return; }
-  if (!Recognition) { say('This browser can’t listen. Use Chrome, Edge or Safari, or type your request.', true); return; }
-  player?.activateElement?.();
-  const r = new Recognition();
-  listener = r;
-  r.lang = navigator.language || 'en-US';
-  r.interimResults = true;
-  let text = '';
-  let error = null;
-  r.onresult = (e) => {
-    text = [...e.results].map((x) => x[0].transcript).join(' ').trim();
-    $('said').textContent = text;
-  };
-  r.onerror = (e) => { error = e.error; };
-  r.onend = () => {
-    listener = null;
-    showListening(false);
-    if (text) { handle(text); return; }
-    $('said').textContent = 'What do you want to hear?';
-    const why = {
-      'not-allowed': 'The microphone is blocked. Allow it from the address bar, then press the record again.',
+const listener = createListener(name, {
+  state(on, awake) {
+    if (on !== listening) { listening = on; if (on) $('said').textContent = 'I’m listening'; else if (!awake) $('said').textContent = 'What do you want to hear?'; say(example()); }
+    $('app').classList.toggle('listening', on);
+    if (on && !awake && $('app').classList.contains('awake')) { $('said').textContent = 'I’m listening'; say(example()); }
+    $('app').classList.toggle('awake', awake);
+    $('mic').setAttribute('aria-pressed', on);
+    $('mic').setAttribute('aria-label', on ? 'Stop listening' : 'Start listening');
+    // Turn this browser's music down so the microphone hears you, not the song.
+    if (player && browserDevice) player.setVolume((awake ? volume * 0.15 : volume) / 100).catch(() => {});
+  },
+  heard(text) { $('said').textContent = text || 'Yes?'; $('reply').textContent = ''; },
+  command: handle,
+  error(code) {
+    say({
       'audio-capture': 'No microphone found. Plug one in, or type your request.',
       network: 'Speech recognition is offline. Check your connection, or type your request.',
-    }[error];
-    say(why || 'Didn’t catch that. Press the record and try again.', Boolean(why));
-  };
-  try { r.start(); } catch (e) { listener = null; fail(e); return; }
-  $('said').textContent = 'Listening…';
-  say('');
-  showListening(true);
+      'language-not-supported': 'This browser can’t recognise your language. Type your request instead.',
+      failed: 'The microphone didn’t start. Reload the page and try again.',
+    }[code] || 'The microphone is blocked. Allow it from the address bar, then press the record again.', true);
+  },
+});
+
+function toggleListening() {
+  if (!canListen) { say('This browser can’t listen. Use Chrome, Edge or Safari, or type your request.', true); return; }
+  player?.activateElement?.();
+  listener.toggle();
 }
 
-function showListening(on) {
-  $('app').classList.toggle('listening', on);
-  $('mic').setAttribute('aria-pressed', on);
-  $('mic').setAttribute('aria-label', on ? 'Stop listening' : 'Talk');
-  // Turn this browser's music down so the microphone hears you, not the song.
-  if (player && browserDevice) player.setVolume((on ? volume * 0.15 : volume) / 100).catch(() => {});
+// Says a reply out loud, with the microphone off so it doesn't hear itself.
+function speak(text) {
+  if (!listening || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  let done = false;
+  const finish = () => { if (!done) { done = true; listener.resume(); } };
+  u.onend = u.onerror = finish;
+  setTimeout(finish, 2000 + text.length * 90); // some browsers never report the end
+  listener.pause();
+  speechSynthesis.speak(u);
 }
 
 // ---------- Start-up ----------
 
 function showSetup(error = '') {
+  listener.stop();
   player?.disconnect();
-  player = browserDevice = null;
+  player = browserDevice = chosenDevice = now = null;
+  devicePicked = false;
   $('app').hidden = $('now').hidden = $('account').hidden = true;
+  $('app').classList.remove('playing');
   $('setup').hidden = false;
   $('setup-error').textContent = error;
   $('redirect').textContent = redirectUri();
   $('client-id').value = getClientId();
-  $('setup-id').hidden = Boolean(getClientId()) && !error;
+  $('name').value = setting('name');
+  for (const r of $('connect').elements.plan) r.checked = r.value === setting('plan');
+  showPlan();
+}
+
+function showPlan() {
+  const premium = $('connect').elements.plan.value === 'premium';
+  $('setup-id').hidden = !premium;
+  $('client-id').required = premium;
+  $('logout').hidden = !isLoggedIn();
+  $('save').textContent = premium && !isLoggedIn() ? 'Connect Spotify' : 'Start';
 }
 
 function startPlayer() {
@@ -287,16 +325,32 @@ function startPlayer() {
 function showApp() {
   $('setup').hidden = true;
   $('app').hidden = $('account').hidden = false;
+  $('said').textContent = 'What do you want to hear?';
+  $('others').hidden = true;
+  $('device-label').hidden = isFree();
+  say(example());
+  if (isFree()) return;
   startPlayer();
   loadDevices().catch(fail);
   refreshNow().catch(() => {});
 }
 
-$('connect').onsubmit = (e) => { e.preventDefault(); setClientId($('client-id').value.trim()); login(); };
+$('connect').onchange = showPlan;
+$('connect').onsubmit = (e) => {
+  e.preventDefault();
+  const id = $('client-id').value.trim();
+  setting('plan', e.target.elements.plan.value);
+  setting('name', $('name').value.trim());
+  if (isFree()) { showApp(); return; }
+  if (isLoggedIn() && id === getClientId()) { showApp(); return; }
+  setClientId(id);
+  login();
+};
+$('settings').onclick = () => showSetup();
 $('copy').onclick = async () => { await navigator.clipboard.writeText($('redirect').textContent); $('copy').textContent = 'Copied'; };
-$('logout').onclick = () => { logout(); showSetup(); };
+$('logout').onclick = () => { logout(); showPlan(); };
 $('type').onsubmit = (e) => { e.preventDefault(); const t = $('typed').value.trim(); if (t) { $('typed').value = ''; handle(t); } };
-$('mic').onclick = listen;
+$('mic').onclick = toggleListening;
 $('prev').onclick = () => run(actions.previous);
 $('next').onclick = () => run(actions.next);
 $('toggle').onclick = () => run(now?.playing ? actions.pause : actions.resume);
@@ -308,18 +362,18 @@ $('device').onchange = (e) => run(async () => {
   refreshSoon();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.code === 'Space' && !e.repeat && !$('app').hidden && !e.target.closest('input, select, button, a')) { e.preventDefault(); listen(); }
+  if (e.code === 'Space' && !e.repeat && !$('app').hidden && !e.target.closest('input, select, button, a')) { e.preventDefault(); toggleListening(); }
 });
 
 setInterval(showProgress, 500);
 // This browser reports its own changes. Other devices have to be asked, so ask sparingly.
 setInterval(() => {
-  if (!$('app').hidden && !document.hidden && chosenDevice && chosenDevice !== browserDevice) refreshNow().catch(() => {});
+  if (!isFree() && !$('app').hidden && !document.hidden && chosenDevice && chosenDevice !== browserDevice) refreshNow().catch(() => {});
 }, 15_000);
 
 try {
   await finishLogin();
-  if (isLoggedIn()) showApp(); else showSetup();
+  if (setting('name') && (isFree() || (setting('plan') === 'premium' && isLoggedIn()))) showApp(); else showSetup();
 } catch (e) {
   showSetup(e.message);
 }

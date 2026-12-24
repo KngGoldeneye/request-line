@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCommand } from '../docs/commands.js';
+import { spotifyLink } from '../docs/free.js';
+import { parseCommand, findWake } from '../docs/commands.js';
 import { choose, mergeResults, splitMovement, movementOf } from '../docs/match.js';
 
 const track = (name, artist, album = 'Album') => ({ uri: `t:${name}:${artist}`, name, artists: [{ id: artist, name: artist }], album: { id: album, name: album, uri: `al:${album}` } });
@@ -90,4 +91,22 @@ test('misheard artist, and null results', () => {
 test('a genre gets a playlist, not a band with that name', () => {
   const r = { tracks: [track('Take Five', 'Dave Brubeck')], artists: [artist('Jazz')], playlists: [{ uri: 'p:1', name: 'Smooth Jazz' }] };
   assert.equal(pick('play some jazz', r).kind, 'playlist');
+});
+
+test('waits for its name', () => {
+  const w = (t, n = 'Bob') => findWake(t, n)?.command ?? null;
+  assert.equal(w('Bob, play Taylor Swift'), 'play Taylor Swift');
+  assert.equal(w('hey bob pause'), 'pause');
+  assert.equal(w('so anyway Bob play some jazz'), 'play some jazz');
+  assert.equal(w('jon skip', 'John'), 'skip');
+  assert.equal(w('John play John Lennon', 'John'), 'play John Lennon');
+  assert.equal(w('Hey Bob'), '');
+  for (const t of ['play Taylor Swift', 'Bob is outside', 'I saw Bob', 'play Bob Marley', 'bobby play a song']) assert.equal(w(t), null, t);
+});
+
+test('free plan links', () => {
+  const l = (t) => spotifyLink(parseCommand(t).request);
+  assert.equal(l('play AC/DC'), 'https://open.spotify.com/search/ac%2Fdc');
+  assert.equal(l('play the album Rumours'), 'https://open.spotify.com/search/rumours/albums');
+  assert.equal(l('play my liked songs'), 'https://open.spotify.com/collection/tracks');
 });

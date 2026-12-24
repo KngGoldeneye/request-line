@@ -86,7 +86,8 @@ export async function api(method, path, body, attempt = 0) {
   const reason = data?.error?.reason;
   const detail = data?.error?.message || text;
   let message = `Spotify error ${res.status}${detail ? `: ${detail}` : ''}`;
-  if (reason === 'PREMIUM_REQUIRED') message = 'Spotify only lets Premium accounts control playback.';
+  if (reason === 'PREMIUM_REQUIRED') message = 'Spotify only lets Premium accounts control playback. Choose Free in Settings to use this without Premium.';
+  else if (res.status === 403 && /premium/i.test(detail)) message = 'The Spotify account that made your developer app needs active Premium. If you just subscribed, it can take a few hours. Or choose Free in Settings.';
   else if (res.status === 429) message = 'Spotify is limiting requests. Wait a minute, then try again.';
   else if (res.status === 403 && path === '/me') message = 'Spotify refused this account. The app owner needs Premium, and other people must be added under User Management in the Spotify dashboard.';
   throw Object.assign(new Error(message), { status: res.status, reason });

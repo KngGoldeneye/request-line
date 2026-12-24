@@ -12,36 +12,48 @@
 <header>
   <p class="brand">Request Line</p>
   <div id="account" hidden>
-    <label>Play on <select id="device"></select></label>
-    <button id="logout" class="link" type="button">Disconnect</button>
+    <label id="device-label">Play on <select id="device"></select></label>
+    <button id="settings" class="link" type="button">Settings</button>
   </div>
 </header>
 
 <main id="setup" class="setup" hidden>
   <h1>Ask for a song and hear it</h1>
   <p id="setup-error" class="error" role="alert"></p>
-  <div id="setup-id">
-    <p>Spotify needs you to register your own copy of this app. It takes about two minutes, and playing music needs Spotify Premium.</p>
+  <form id="connect">
+    <fieldset>
+      <legend>Which Spotify plan do you have?</legend>
+      <label class="plan"><input type="radio" name="plan" value="free" required><span><b>Free</b> Your assistant opens a Spotify search for what you asked, and you press play there. It can’t pause, skip or change the volume.</span></label>
+      <label class="plan"><input type="radio" name="plan" value="premium"><span><b>Premium</b> Your assistant starts songs by itself, and can pause, skip and change the volume.</span></label>
+    </fieldset>
+    <div>
+      <label for="name">What’s your assistant called?</label>
+      <input id="name" list="names" autocomplete="off" spellcheck="false" required maxlength="20" pattern="\s*[\p{L}]{2,20}\s*" title="One word, letters only">
+      <datalist id="names"><option>Bob</option><option>John</option><option>Ruby</option><option>Oscar</option></datalist>
+      <p class="hint">Pick a name you don’t say often. It ignores everything until it hears this name.</p>
+      <p class="hint">While listening is on, your browser may send what the microphone hears to an online speech service. Press the record to turn it off.</p>
+    </div>
+  <div id="setup-id" hidden>
+    <p>Premium needs your own Spotify developer app. It takes a few minutes, once.</p>
     <ol>
       <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify developer dashboard</a> and choose Create app. Any name and description will do.</li>
       <li>Add this redirect URI exactly: <code id="redirect"></code> <button id="copy" class="link" type="button">Copy</button></li>
       <li>Tick Web API and Web Playback SDK, then save.</li>
       <li>Copy the Client ID from the app's settings and paste it here.</li>
     </ol>
-  </div>
-  <form id="connect">
     <label for="client-id">Client ID</label>
-    <div class="row">
-      <input id="client-id" autocomplete="off" spellcheck="false" required pattern="\s*[0-9a-fA-F]{32}\s*" title="32 letters and numbers, from your Spotify app's settings">
-      <button type="submit">Connect Spotify</button>
-    </div>
+      <input id="client-id" autocomplete="off" spellcheck="false" pattern="\s*[0-9a-fA-F]{32}\s*" title="32 letters and numbers, from your Spotify app's settings">
+    <button id="logout" class="link" type="button">Disconnect Spotify</button>
+  </div>
+    <button id="save" class="main" type="submit">Start</button>
   </form>
 </main>
 
 <main id="app" hidden>
   <section class="talk">
     <h1 id="said">What do you want to hear?</h1>
-    <p id="reply" role="status">Press the record and say “play Taylor Swift” or “play Moonlight Sonata 1st movement”.</p>
+    <p id="reply" role="status"></p>
+    <a id="open" target="_blank" rel="noopener" hidden>Open it in Spotify</a>
     <div id="others" hidden>
       <h2>Not the right one?</h2>
       <ul id="other-list"></ul>
@@ -54,7 +66,7 @@
       </div>
     </form>
   </section>
-  <button id="mic" type="button" aria-pressed="false" aria-label="Talk">
+  <button id="mic" type="button" aria-pressed="false" aria-label="Start listening">
     <span class="disc"><span class="label"></span></span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6.5-3.5a6.5 6.5 0 0 1-13 0M12 18v3.5"/></svg>
   </button>

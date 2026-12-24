@@ -43,14 +43,39 @@ export function parseCommand(input) {
   if (m) return { type: 'queue', request: parseRequest(m[1]) };
 
   // Everything else is a request for music, with or without the word "play".
+  // "explicit" means it was clearly an order, not just some words.
+  const explicit = /^shuffle /.test(t) || PLAY.test(t);
   let shuffle = false;
   let r = t;
   if (/^shuffle /.test(r)) { shuffle = true; r = r.slice(8); } else r = r.replace(PLAY, '');
   const s = r.replace(/ (?:on|with) shuffle$/, '');
   if (s !== r) { shuffle = true; r = s; }
   r = r.replace(/ on spotify$/, '').trim();
-  if (!r || /^(?:something|anything|some music|music)$/.test(r)) return { type: 'play', shuffle: true, request: { kind: 'liked', query: '' } };
-  return { type: 'play', shuffle, request: parseRequest(r) };
+  if (!r || /^(?:something|anything|some music|music)$/.test(r)) return { type: 'play', explicit, shuffle: true, request: { kind: 'liked', query: '' } };
+  return { type: 'play', explicit, shuffle, request: parseRequest(r) };
+}
+
+// Names that speech recognition mixes up.
+const SOUNDS_LIKE = [['bob', 'bobb', 'bop'], ['john', 'jon'], ['sara', 'sarah'], ['max', 'macs'], ['kate', 'cate'], ['alan', 'allen', 'allan'], ['steven', 'stephen']];
+const bare = (w) => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+const isName = (word, name) => word === name || SOUNDS_LIKE.some((g) => g.includes(word) && g.includes(name));
+
+// Looks for the assistant's name in what was heard.
+//   "Bob, play Queen" -> { command: "play Queen" }
+//   "hey Bob"         -> { command: "" }   (waiting for the request)
+//   "Bob is outside"  -> null              (just talking about a Bob)
+export function findWake(text, name) {
+  const words = text.trim().split(/\s+/);
+  const wanted = bare(name);
+  for (let i = 0; i < words.length; i++) {
+    if (!isName(bare(words[i]), wanted)) continue;
+    const command = words.slice(i + 1).join(' ');
+    const first = words.slice(0, i).every((w) => ['hey', 'hi', 'ok', 'okay', 'yo', 'um', 'uh', 'so'].includes(bare(w)));
+    if (!command) { if (first) return { command: '' }; continue; }
+    const c = parseCommand(command);
+    if (c.type === 'play' ? c.explicit : c.type !== 'none') return { command };
+  }
+  return null;
 }
 
 // What sort of thing is being asked for: an artist, an album, a playlist, or unknown?
