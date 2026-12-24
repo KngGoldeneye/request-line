@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Request Line</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%233a0b1e'/><circle cx='16' cy='16' r='7' fill='%23e0263f'/><circle cx='16' cy='16' r='2.5' fill='%23f6b9c9'/></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <p class="brand">Request Line</p>
+  <div id="account" hidden>
+    <label>Play on <select id="device"></select></label>
+    <button id="logout" class="link" type="button">Disconnect</button>
+  </div>
+</header>
+
+<main id="setup" class="setup" hidden>
+  <h1>Ask for a song and hear it</h1>
+  <p id="setup-error" class="error" role="alert"></p>
+  <div id="setup-id">
+    <p>Spotify needs you to register your own copy of this app. It takes about two minutes, and playing music needs Spotify Premium.</p>
+    <ol>
+      <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify developer dashboard</a> and choose Create app. Any name and description will do.</li>
+      <li>Add this redirect URI exactly: <code id="redirect"></code> <button id="copy" class="link" type="button">Copy</button></li>
+      <li>Tick Web API and Web Playback SDK, then save.</li>
+      <li>Copy the Client ID from the app's settings and paste it here.</li>
+    </ol>
+  </div>
+  <form id="connect">
+    <label for="client-id">Client ID</label>
+    <div class="row">
+      <input id="client-id" autocomplete="off" spellcheck="false" required pattern="\s*[0-9a-fA-F]{32}\s*" title="32 letters and numbers, from your Spotify app's settings">
+      <button type="submit">Connect Spotify</button>
+    </div>
+  </form>
+</main>
+
+<main id="app" hidden>
+  <section class="talk">
+    <h1 id="said">What do you want to hear?</h1>
+    <p id="reply" role="status">Press the record and say “play Taylor Swift” or “play Moonlight Sonata 1st movement”.</p>
+    <div id="others" hidden>
+      <h2>Not the right one?</h2>
+      <ul id="other-list"></ul>
+    </div>
+    <form id="type">
+      <label for="typed" class="sr">Type a request</label>
+      <div class="row">
+        <input id="typed" autocomplete="off" placeholder="Or type it here">
+        <button type="submit">Send</button>
+      </div>
+    </form>
+  </section>
+  <button id="mic" type="button" aria-pressed="false" aria-label="Talk">
+    <span class="disc"><span class="label"></span></span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6.5-3.5a6.5 6.5 0 0 1-13 0M12 18v3.5"/></svg>
+  </button>
+</main>
+
+<footer id="now" hidden>
+  <img id="art" alt="">
+  <div class="meta"><a id="track" target="_blank" rel="noopener"></a><span id="artist"></span></div>
+  <div class="controls">
+    <button id="prev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7Z"/></svg></button>
+    <button id="toggle" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path id="toggle-icon" d=""/></svg></button>
+    <button id="next" type="button" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7Z"/></svg></button>
+  </div>
+  <div class="progress"><i id="bar"></i></div>
+</footer>
+</body>
+</html>

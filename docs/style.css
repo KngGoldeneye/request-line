@@ -1,0 +1,80 @@
+/* A 45 rpm single on a jukebox: pink label stock, oxblood ink, red centre. */
+@font-face { font-family: Anybody; src: url(anybody.woff2) format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; }
+:root { --pink: #f6b9c9; --blush: #fde4ea; --ink: #3a0b1e; --wine: #6d2440; --red: #e0263f; --edge: clamp(1.25rem, 4vw, 3.5rem); }
+html { overflow-x: clip; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { min-height: 100dvh; display: flex; flex-direction: column; background: var(--pink); color: var(--ink); font: 450 1.0625rem/1.5 Anybody, system-ui, sans-serif; overflow-x: clip; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1.5rem; padding: 1.25rem var(--edge); }
+.brand { font-weight: 800; font-stretch: 130%; }
+#account { display: flex; align-items: center; gap: 1.25rem; font-size: .9375rem; }
+select { max-width: 13rem; padding: .3rem .4rem; background: var(--blush); border: 0; border-radius: 4px; }
+.link { padding: 0; background: none; border: 0; text-decoration: underline; text-underline-offset: .2em; }
+
+h1 { font-weight: 800; font-stretch: 75%; line-height: .98; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; font-size: clamp(2.75rem, 7.2vw, 6.5rem); }
+.row { display: flex; gap: .5rem; }
+.row input { flex: 1; min-width: 0; padding: .75rem 1rem; background: var(--blush); border: 0; border-radius: 4px; }
+.row input::placeholder { color: var(--wine); opacity: 1; }
+.row button { padding: .75rem 1.25rem; font-weight: 700; color: var(--blush); background: var(--ink); border: 0; border-radius: 4px; }
+.row button:hover { background: var(--wine); }
+
+.setup { width: 100%; max-width: 50rem; padding: 4vh var(--edge) 4rem; display: grid; gap: 1.75rem; }
+.setup h1 { font-size: clamp(2.5rem, 6vw, 4.75rem); }
+.setup ol { margin-top: 1rem; padding-left: 1.4rem; display: grid; gap: .6rem; }
+.setup code { padding: .1rem .4rem; background: var(--blush); border-radius: 3px; overflow-wrap: anywhere; }
+.setup form label { display: block; margin-bottom: .4rem; font-weight: 700; }
+.error { padding: .75rem 1rem; color: var(--blush); background: var(--ink); border-radius: 4px; }
+.error:empty { display: none; }
+
+#app { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) min(42vw, 72vh); align-items: center; gap: var(--edge); padding: 1rem 0 2rem var(--edge); }
+.talk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; max-width: 50rem; }
+#app.listening #said { color: var(--wine); }
+#reply { max-width: 34rem; font-size: 1.25rem; min-height: 1.5em; }
+#reply.bad { font-weight: 700; }
+#type { max-width: 34rem; }
+#others h2 { font-size: 1rem; font-weight: 700; margin-bottom: .5rem; }
+#other-list { list-style: none; padding: 0; max-width: 34rem; }
+#other-list button { width: 100%; padding: .4rem 0; display: block; text-align: left; background: none; border: 0; line-height: 1.3; }
+#other-list button:hover { text-decoration: underline; }
+#other-list span { color: var(--wine); }
+
+/* The record is the talk button, and hangs off the edge of the page. */
+#mic { position: relative; aspect-ratio: 1; width: 100%; transform: translateX(14%); padding: 0; background: none; border: 0; border-radius: 50%; }
+#mic:focus-visible { outline-width: 5px; }
+.disc { position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle, #3a0b1e 0 5px, #4a142a 5px 7px); animation: spin 1.34s linear infinite paused; }
+.label { position: absolute; inset: 27%; border-radius: 50%; background: var(--red); transition: inset .25s; }
+/* the three-legged adapter that sits in the middle of a 45 */
+.label::before { content: ''; position: absolute; inset: 9%; border-radius: 50%; background: conic-gradient(var(--pink) 0 40deg, transparent 0 120deg, var(--pink) 0 160deg, transparent 0 240deg, var(--pink) 0 280deg, transparent 0); mask: radial-gradient(circle, transparent 62%, #000 63%); }
+#mic svg { position: absolute; inset: 39%; width: 22%; fill: none; stroke: var(--blush); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.playing .disc { animation-play-state: running; animation-duration: 4s; }
+.listening .label { inset: 15%; }
+.listening .disc { animation-play-state: paused; }
+@keyframes spin { to { transform: rotate(1turn); } }
+
+#now { position: sticky; bottom: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: .75rem var(--edge); background: var(--ink); color: var(--blush); }
+#now :focus-visible { outline-color: var(--pink); }
+#art { width: 56px; height: 56px; border-radius: 4px; }
+#art:not([src]) { visibility: hidden; }
+.meta > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#track { font-weight: 700; text-decoration: none; }
+#track:hover { text-decoration: underline; }
+#artist { color: var(--pink); font-size: .9375rem; }
+.controls { display: flex; gap: .25rem; }
+.controls button { width: 44px; height: 44px; padding: 10px; background: none; border: 0; border-radius: 50%; }
+.controls button:hover { background: var(--wine); }
+.controls svg { display: block; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.progress { position: absolute; inset: 0 0 auto; height: 3px; }
+.progress i { display: block; height: 100%; width: 0; background: var(--red); }
+
+@media (max-width: 760px) {
+  #app { grid-template-columns: minmax(0, 1fr); align-content: space-between; padding-right: var(--edge); }
+  #mic { width: min(64vw, 32vh); justify-self: center; transform: none; }
+  .setup .row { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) { .disc { animation: none; } .label { transition: none; } }
