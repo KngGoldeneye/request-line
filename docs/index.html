@@ -25,7 +25,8 @@
       <legend>Where do you listen?</legend>
       <label class="plan"><input type="radio" name="plan" value="free" required><span><b>Spotify Free</b> No setup. Your assistant opens a Spotify search for what you asked, and you press play there. It can’t pause, skip or change the volume.</span></label>
       <label class="plan"><input type="radio" name="plan" value="premium"><span><b>Spotify Premium</b> Your assistant starts songs by itself, and can pause, skip and change the volume.</span></label>
-      <label class="plan"><input type="radio" name="plan" value="youtube"><span><b>YouTube</b> No setup. Your assistant opens a YouTube search for what you asked, and you pick a video there. It can’t pause, skip or change the volume.</span></label>
+      <label class="plan"><input type="radio" name="plan" value="youtube"><span><b>YouTube</b> <span id="youtube-about">No setup. Your assistant opens a YouTube search for what you asked, and you pick a video there. It can’t pause, skip or change the volume.</span></span></label>
+      <p class="hint">Using YouTube here means you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>. See also the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</p>
     </fieldset>
     <div>
       <label for="name">What’s your assistant called?</label>
@@ -55,6 +56,7 @@
     <h1 id="said">What do you want to hear?</h1>
     <p id="reply" role="status"></p>
     <a id="open" target="_blank" rel="noopener" hidden>Open it in Spotify</a>
+    <div id="video" hidden></div>
     <div id="others" hidden>
       <h2>Not the right one?</h2>
       <ul id="other-list"></ul>

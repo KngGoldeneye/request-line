@@ -41,6 +41,11 @@ fieldset { min-width: 0; padding: 0; border: 0; }
 .main { justify-self: start; padding: .85rem 2rem; font-weight: 700; color: var(--blush); background: var(--ink); border: 0; border-radius: 4px; }
 .main:hover { background: var(--wine); }
 #setup-id .link { margin-top: .75rem; }
+/* YouTube asks for the player to stay visible and at least 200px tall. */
+#video { width: 100%; max-width: 34rem; aspect-ratio: 16 / 9; min-height: 200px; background: var(--ink); }
+#video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.tube #said { font-size: clamp(2.25rem, 4.6vw, 4.25rem); }
+.tube #other-list li:nth-child(n+3) { display: none; }
 #open { justify-self: start; font-weight: 700; }
 .error { padding: .75rem 1rem; color: var(--blush); background: var(--ink); border-radius: 4px; }
 .error:empty { display: none; }

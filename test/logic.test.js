@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spotifyLink, youtubeLink } from '../docs/free.js';
+import { rankVideos, isMix } from '../docs/youtube.js';
 import { parseCommand, findWake } from '../docs/commands.js';
 import { choose, mergeResults, splitMovement, movementOf } from '../docs/match.js';
 
@@ -115,4 +116,15 @@ test('youtube links', () => {
   const l = (t) => youtubeLink(parseCommand(t).request);
   assert.equal(l('play Last Christmas'), 'https://www.youtube.com/results?search_query=last%20christmas');
   assert.equal(l('play songs by AC/DC'), 'https://www.youtube.com/results?search_query=ac%2Fdc%20songs');
+});
+
+test('youtube picks', () => {
+  const v = (title, channel) => ({ id: title, title, channel });
+  const best = (t, list) => rankVideos(parseCommand(t).request, list)[0].title;
+  assert.equal(best('play last christmas', [v('Last Christmas REACTION', 'Some Guy'), v('Last Christmas (Karaoke Version)', 'Sing King'), v('Wham! - Last Christmas (Official Video)', 'WhamVEVO')]), 'Wham! - Last Christmas (Official Video)');
+  assert.match(best('play hello by lionel richie', [v('Adele - Hello (Official Music Video)', 'AdeleVEVO'), v('Lionel Richie - Hello (Official Music Video)', 'LionelRichieVEVO')]), /Lionel/);
+  assert.match(best('play moonlight sonata 3rd movement', [v('Beethoven - Moonlight Sonata (1st Movement)', 'A'), v('Beethoven - Moonlight Sonata (3rd Movement)', 'B')]), /3rd/);
+  const ts = [v('Taylor Swift - Fortnight', 'TaylorSwiftVEVO'), v('Cruel Summer', 'Taylor Swift'), v('x', 'y')];
+  assert.equal(isMix(parseCommand('play taylor swift').request, ts), true);
+  assert.equal(isMix(parseCommand('play cruel summer').request, ts), false);
 });

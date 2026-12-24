@@ -70,7 +70,7 @@ function scoreWork(query, item, rank) {
   return s - rank * 0.015;
 }
 
-function rankItems(query, items) {
+export function rankItems(query, items) {
   return items.map((item, i) => ({ item, score: scoreWork(query, item, i) })).sort((a, b) => b.score - a.score);
 }
 

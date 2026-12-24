@@ -2,6 +2,8 @@ import { parseCommand, findWake } from './commands.js';
 import { canListen, createListener } from './listen.js';
 import { spotifyLink, youtubeLink } from './free.js';
 import { choose, mergeResults, searchQueries, norm } from './match.js';
+import { YOUTUBE_KEY } from './config.js';
+import { createYouTube } from './youtube.js';
 import { api, search, login, logout, finishLogin, isLoggedIn, getClientId, setClientId, getToken, redirectUri } from './spotify.js';
 
 const $ = (id) => document.getElementById(id);
@@ -10,7 +12,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const setting = (key, value) => (value === undefined ? localStorage.getItem(`request-line.${key}`) || '' : localStorage.setItem(`request-line.${key}`, value));
 const name = () => setting('name') || 'Bob';
 const isYouTube = () => setting('plan') === 'youtube';
-const isFree = () => setting('plan') === 'free' || isYouTube(); // opens links, can't control playback
+const isFree = () => setting('plan') === 'free' || isYouTube(); // needs no Spotify login
+const hasTube = () => isYouTube() && Boolean(YOUTUBE_KEY); // YouTube can play by itself
 
 let listening = false;
 let player = null;        // Spotify's in-browser player
@@ -48,7 +51,7 @@ function showOptions() {
     const by = document.createElement('span');
     by.textContent = o.kind === 'artist' ? ' (artist)' : ` ${o.by}${o.kind === 'track' ? '' : ` (${o.kind})`}`;
     b.append(o.name, by);
-    b.onclick = () => run(() => playOption(i));
+    b.onclick = () => run(() => (hasTube() ? tube.pick(i) : playOption(i)));
     li.append(b);
     return li;
   }));
@@ -211,9 +214,31 @@ function handle(text) {
   text = findWake(text, name())?.command || text; // typing the name is fine too
   $('said').textContent = text;
   const command = parseCommand(text);
+  if (hasTube()) {
+    return run(() => (tube.actions[command.type] || actions.none)(command).catch((e) => {
+      if (!e.useLink || !command.request) throw e;
+      const opened = handleFree(command); // the search can still open on YouTube's own site
+      const link = $('open').href;
+      say(`${e.message} ${opened ? 'I opened a search on YouTube instead.' : 'Use the link to search on YouTube instead.'}`, true);
+      $('open').href = link;
+      $('open').hidden = false;
+    }));
+  }
   if (isFree()) { handleFree(command); return undefined; }
   return run(() => actions[command.type](command));
 }
+
+// ---------- YouTube ----------
+
+const tube = createYouTube($('video'), YOUTUBE_KEY, {
+  say,
+  change(state) { now = state; showNow(); },
+  options(list, i) {
+    options = list.map((v) => ({ kind: 'track', name: v.title, by: v.channel }));
+    optionIndex = i;
+    showOptions();
+  },
+});
 
 // ---------- Without Premium ----------
 
@@ -230,6 +255,7 @@ function handleFree({ type, request }) {
   $('open').href = url;
   $('open').textContent = `Open it in ${site}`;
   $('open').hidden = false;
+  return Boolean(tab);
 }
 
 // ---------- Listening ----------
@@ -245,6 +271,7 @@ const listener = createListener(name, {
     $('mic').setAttribute('aria-pressed', on);
     $('mic').setAttribute('aria-label', on ? 'Stop listening' : 'Start listening');
     // Turn this browser's music down so the microphone hears you, not the song.
+    tube.duck(awake);
     if (player && browserDevice) player.setVolume((awake ? volume * 0.15 : volume) / 100).catch(() => {});
   },
   heard(text) { $('said').textContent = text || 'Yes?'; $('reply').textContent = ''; },
@@ -281,6 +308,7 @@ function speak(text) {
 
 function showSetup(error = '') {
   listener.stop();
+  tube.stop();
   player?.disconnect();
   player = browserDevice = chosenDevice = now = null;
   devicePicked = false;
@@ -331,6 +359,8 @@ function showApp() {
   $('said').textContent = 'What do you want to hear?';
   $('others').hidden = true;
   $('device-label').hidden = isFree();
+  $('app').classList.toggle('tube', hasTube());
+  if (hasTube()) tube.preload();
   say(example());
   if (isFree()) return;
   startPlayer();
@@ -338,6 +368,7 @@ function showApp() {
   refreshNow().catch(() => {});
 }
 
+if (YOUTUBE_KEY) $('youtube-about').textContent = 'No setup. Your assistant finds the song and plays it here by itself, and can pause, skip and change the volume.';
 $('connect').onchange = showPlan;
 $('connect').onsubmit = (e) => {
   e.preventDefault();
@@ -354,9 +385,10 @@ $('copy').onclick = async () => { await navigator.clipboard.writeText($('redirec
 $('logout').onclick = () => { logout(); showPlan(); };
 $('type').onsubmit = (e) => { e.preventDefault(); const t = $('typed').value.trim(); if (t) { $('typed').value = ''; handle(t); } };
 $('mic').onclick = toggleListening;
-$('prev').onclick = () => run(actions.previous);
-$('next').onclick = () => run(actions.next);
-$('toggle').onclick = () => run(now?.playing ? actions.pause : actions.resume);
+const controls = () => (hasTube() ? tube.actions : actions);
+$('prev').onclick = () => run(controls().previous);
+$('next').onclick = () => run(controls().next);
+$('toggle').onclick = () => run(now?.playing ? controls().pause : controls().resume);
 $('device').onfocus = () => loadDevices().catch(() => {});
 $('device').onchange = (e) => run(async () => {
   chosenDevice = e.target.value;
